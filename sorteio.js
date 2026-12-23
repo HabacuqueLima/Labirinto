@@ -1,17 +1,28 @@
 // Sorteia o labirinto de uma partida, sem nada de tela: a mesma semente dá sempre o mesmo labirinto.
-// Entra a cidade, que é fixa (mapa/caminhos.js). Saem escadas, bloqueios, portas, muros, achados e cenas, no formato que regras.js usa.
+// Entra a cidade, que é fixa (mapa/caminhos.js). Saem o lugar das lojas, escadas, bloqueios, portas, muros, achados e cenas, no formato que regras.js usa.
 globalThis.Sorteio = (cidade, semente) => {
   const COLS = cidade.colunas, ROWS = cidade.andares, N = COLS * ROWS, CW = 500, BECOS = 30, CAMINHO = 60, VOLTA = [106, 132], alt = cidade.alturaPiso;
   // CAMINHO: lugares do início à torre. VOLTA: o mesmo, passando antes pelas três chaves e sem errar.
   const id = (c, r) => r * COLS + c, livre = i => alt[i] != null, S = id(...cidade.inicio), T = id(...cidade.chegada);
   let R; const semear = a => { R = () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
   const um = l => l[Math.floor(R() * l.length)], mistura = l => { for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
-  // Nenhuma escada sobe na frente de uma loja grande nem do arco do início, e nenhuma porta fica no meio de uma fachada.
-  const semEscada = new Set([S]), semPorta = new Set(); for (const [c, r, w] of cidade.fachadas) for (let i = 0; i < w; i++) { semEscada.add(id(c + i, r)); if (i < w - 1) semPorta.add(id(c + i, r)); }
-  const E = [], ponta = Array.from({ length: N }, () => [-1, -1, -1, -1]); // ligações possíveis; ponta: direita, esquerda, baixo, cima
+  let E, ponta, usada, certo, semPorta, lojas; // E: ligações possíveis entre lugares; ponta: as de cada lugar, para a direita, esquerda, baixo e cima
+  // Lojas: cada faixa ocupa vagas vizinhas com o chão na mesma altura. As grandes primeiro, espalhadas; depois as comuns.
+  const vagas = new Map(cidade.vagas.map(([c, r, teto, chao]) => [id(c, r), { teto, chao }]));
+  function muda() {
+    const livres = new Set(vagas.keys()), grandes = [], ordem = mistura(cidade.faixas.map((_, i) => i)).sort((a, b) => cidade.faixas[b][1] - cidade.faixas[a][1] || cidade.faixas[b][0] - cidade.faixas[a][0]); lojas = [];
+    for (const i of ordem) {
+      const [w, grande] = cidade.faixas[i], serve = a => { if (a % COLS + w > COLS) return false; for (let k = 0; k < w; k++) if (!livres.has(a + k) || vagas.get(a + k).chao !== vagas.get(a).chao || grande && a + k === S) return false; return true; }, onde = [...livres].filter(serve); if (!onde.length) return false;
+      const perto = a => grandes.reduce((m, b) => Math.min(m, Math.abs(a % COLS - b % COLS) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS)) * 2), 99); let a = um(onde); if (grande) { for (let k = 0; k < 2; k++) { const b = um(onde); if (perto(b) > perto(a)) a = b; } grandes.push(a); }
+      let teto = 0; for (let k = 0; k < w; k++) { livres.delete(a + k); teto = Math.max(teto, vagas.get(a + k).teto); } lojas.push({ i, c: a % COLS, r: Math.floor(a / COLS), w, teto, chao: vagas.get(a).chao, grande });
+    }
+    // Nenhuma escada sobe na frente de uma loja grande, do arco do início nem da torre, e nenhuma porta fica no meio de uma fachada grande.
+    const semEscada = new Set([S, T + COLS]); semPorta = new Set(); for (const { c, r, w, grande } of lojas) if (grande) for (let k = 0; k < w; k++) { semEscada.add(id(c + k, r)); if (k < w - 1) semPorta.add(id(c + k, r)); }
+    E = []; ponta = Array.from({ length: N }, () => [-1, -1, -1, -1]); for (let i = 0; i < N; i++) if (livre(i)) { if (i % COLS < COLS - 1 && livre(i + 1)) cabe(i, i + 1, 0); if (i + COLS < N && livre(i + COLS) && !semEscada.has(i + COLS)) cabe(i, i + COLS, 1); }
+    usada = new Uint8Array(E.length); certo = new Uint8Array(E.length); return true;
+  }
   const cabe = (a, b, v) => { ponta[a][v ? 2 : 0] = ponta[b][v ? 3 : 1] = E.length; E.push([a, b, v]); };
-  for (let i = 0; i < N; i++) if (livre(i)) { if (i % COLS < COLS - 1 && livre(i + 1)) cabe(i, i + 1, 0); if (i + COLS < N && livre(i + COLS) && !semEscada.has(i + COLS)) cabe(i, i + COLS, 1); }
-  const total = alt.filter(y => y != null).length, usada = new Uint8Array(E.length), grau = new Uint8Array(N), pai = new Int16Array(N), prof = new Int16Array(N), liga = new Int16Array(N), certo = new Uint8Array(E.length), fila = new Int16Array(N);
+  const total = alt.filter(y => y != null).length, grau = new Uint8Array(N), pai = new Int16Array(N), prof = new Int16Array(N), liga = new Int16Array(N), fila = new Int16Array(N);
   let pontas, verticais, retas;
   const reta = i => i >= COLS && i < N - COLS && ponta[i][3] >= 0 && usada[ponta[i][3]] && ponta[i][2] >= 0 && usada[ponta[i][2]] ? 1 : 0;
   function troca(e, v) { // põe ou tira uma ligação, mantendo as contagens em dia
@@ -26,6 +37,7 @@ globalThis.Sorteio = (cidade, semente) => {
   function traca() { // árvore ao acaso, ajustada aos poucos até ter o número certo de becos e o caminho do tamanho certo
     usada.fill(0); grau.fill(0); pontas = verticais = retas = 0; const p = [...Array(N).keys()], raiz = x => p[x] === x ? x : (p[x] = raiz(p[x]));
     for (const [, e] of E.map((x, i) => [R() + x[2] * .35, i]).sort((a, b) => a[0] - b[0])) { const a = raiz(E[e][0]), b = raiz(E[e][1]); if (a !== b) { p[a] = b; troca(e, 1); } }
+    if (usada.reduce((n, v) => n + v, 0) !== total - 1) return false; // as lojas isolaram um pedaço da cidade
     enraiza(); const custo = () => 4 * Math.abs(pontas - BECOS) + .5 * Math.abs(prof[T] + 1 - CAMINHO) + .3 * Math.abs(verticais - total * .36) + 1.2 * retas + 30 * (grau[T] - 1);
     let agora = custo(); const VEZES = 24000, volta = [];
     for (let k = 0; k < VEZES; k++) {
@@ -66,7 +78,7 @@ globalThis.Sorteio = (cidade, semente) => {
     return null;
   }
 
-  let P = null, tentativa = 0; for (; !P; tentativa++) { if (tentativa > 400) throw Error('sorteio sem saída'); semear(semente ^ Math.imul(tentativa, 0x9E3779B1)); if (traca()) P = distribui(); }
+  let P = null, tentativa = 0; for (; !P; tentativa++) { if (tentativa > 400) throw Error('sorteio sem saída'); semear(semente ^ Math.imul(tentativa, 0x9E3779B1)); if (muda() && traca()) P = distribui(); }
   // O que há em cada beco: nenhum fica vazio.
   const lugar = new Map(P.chaves.map((b, i) => [b, 'chave' + i])), livres = new Set(P.resto), poe = (b, t) => { lugar.set(b, t); livres.delete(b); }, dist = (a, b) => Math.hypot(a % COLS - b % COLS, (Math.floor(a / COLS) - Math.floor(b / COLS)) * .8);
   for (const b of P.guardados) poe(b, 'picareta'); let faltam = 10 - P.guardados.length; for (const z of [0, 1]) for (const b of [...livres].filter(b => P.zona(b) === z).slice(0, z ? 1 : 2)) if (faltam > 0) { poe(b, 'picareta'); faltam--; }
@@ -77,5 +89,5 @@ globalThis.Sorteio = (cidade, semente) => {
   const escadas = E.filter(([, , v], e) => v && usada[e]).map(([, b]) => { // [coluna, andar de baixo, x do pé, x do topo]. As de mão ficam nos lados, para não tapar o nome da loja.
     const [c, r] = cel(b), x = c * CW, q = R(), m = Math.floor(R() * 71), mao = x + (m < 36 ? 102 + m : 317 + m); return q < .6 ? [c, r, mao, mao] : q < .8 ? [c, r, x + 75, x + 425] : [c, r, x + 425, x + 75]; });
   const lados = E.filter(([a, , v], e) => usada[e] && !v && !P.portas.includes(a)).map(e => cel(e[0]));
-  return { ...cidade, semente, lados, escadas, portas: P.portas.map(cel), muros: P.muros.map(cel), grades: P.grades.map(a => [...cel(a), R() < .5 ? 1 : 2]), cenas, achados, passos: P.passos, tentativas: tentativa };
+  return { ...cidade, semente, lojas, lados, escadas, portas: P.portas.map(cel), muros: P.muros.map(cel), grades: P.grades.map(a => [...cel(a), R() < .5 ? 1 : 2]), cenas, achados, passos: P.passos, tentativas: tentativa };
 };

@@ -1,5 +1,5 @@
 // Pessoas, cachorros e gatos da rua, desenhados por cima do mapa e sempre em movimento.
-globalThis.Gente = (tela, d, telhado, calmo, soltou, extra) => {
+globalThis.Gente = (tela, d, gatos, calmo, soltou, extra) => {
   const g = tela.getContext('2d'), folhas = new Map(), sin = Math.sin, partes = {}, bichos = [];
   const ale = (x, y) => { const s = sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }, bicho = o => { o.voz = -9e9; o.perto = false; bichos.push(o); return o; };
   const grupo = (x, y) => { let m = -1, q = 70; BALOES.forEach((b, i) => { const k = Math.hypot(b.x - x, (b.y - y + 75) * .7); if (k < q) { q = k; m = i; } }); return m; }; // balões na mão deste adulto
@@ -8,14 +8,14 @@ globalThis.Gente = (tela, d, telhado, calmo, soltou, extra) => {
     if (o.tipo === 'c' || o.tipo === 'g') { o.r = +tipo.slice(1); return bicho(o); }
     o.olha = parseInt(tipo.slice(1)) || 0; o.balao = tipo.endsWith('b') ? grupo(x, y) : -1; o.passeia = o.olha && ale(x + 3, y + 7) < (o.tipo === 'k' ? .6 : .45) ? 15 + ale(y + 5, x) * 13 : 0; return o;
   });
-  for (const [r, x] of telhado) bicho({ tipo: 'g', r, x });
+  const fixos = bichos.length; // depois destes vêm os gatos de telhado
   function carrega(quer, pronto) { // junto com as partes do mapa
     for (const n of quer) if (!folhas.has(n)) { const i = new Image(), o = { i, t: 0 }; folhas.set(n, o); i.onload = () => { o.t = performance.now(); pronto(); }; i.onerror = () => setTimeout(() => { folhas.delete(n); pronto(); }, 1500); i.src = `mapa/gente-${n}.webp`; }
     for (const n of folhas.keys()) if (!quer.has(n) && folhas.size > 9) folhas.delete(n);
   }
   return {
     carrega, bichos,
-    abre(vaos) { for (const o of [...Object.values(partes).flat(), ...bichos]) o.fora = vaos.some(v => Math.abs(o.x - v.x) < v.vao && (o.r === undefined ? o.y > v.y - 60 && o.y < v.y + 40 : o.r === v.r && o.y !== undefined)); }, // quem está na frente de uma cena dá lugar a ela
+    abre(vaos, telhado) { bichos.length = fixos; for (const [r, x] of [...gatos, ...telhado]) bicho({ tipo: 'g', r, x }); for (const o of [...Object.values(partes).flat(), ...bichos]) o.fora = vaos.some(v => Math.abs(o.x - v.x) < v.vao && (o.r === undefined ? o.y > v.y - 60 && o.y < v.y + 40 : o.r === v.r && o.y !== undefined)); }, // quem está na frente de uma cena dá lugar a ela
     chama(r, x, agora) { // bichos que a menina acabou de alcançar respondem uma vez por passagem; devolve quantos cachorros e gatos
       const n = [0, 0]; for (const c of bichos) { if (c.fora) continue; const perto = c.r === r && Math.abs(c.x - x) < 85; if (perto && !c.perto && agora - c.voz > 2500) { c.voz = agora; n[c.tipo === 'c' ? 0 : 1]++; } c.perto = perto; } return n;
     },

@@ -32,7 +32,7 @@ globalThis.Cenas = (calmo, pronto) => {
     chega(r, x, agora) { for (const c of cenas) { const perto = c.r === r && Math.abs(c.x - x) < 130, entrou = perto && !c.perto; c.perto = perto; if (entrou && agora - c.hora > (c.tipo === 'fonte' ? 6 : DURA[c.tipo]) * 1000) { c.hora = agora; vistas.add(c.tipo); return c.tipo; } } return null; },
     desenha(g, ms, x0, y0, x1, y1, s, frente) {
       for (const c of cenas) {
-        if (c.x + 330 < x0 || c.x - 330 > x1 || c.y + 30 < y0 || c.y - 480 > y1) continue; const f = figuras[c.tipo] ??= figura(`mapa/cena-${c.tipo}.webp`);
+        if (c.x + 330 < x0 || c.x - 330 > x1 || c.y + 30 < y0 || c.y - 480 > y1) continue; const f = figuras[c.tipo] ??= figura(FIGURAS['cena-' + c.tipo]);
         g.setTransform(s, 0, 0, s, (c.x - x0) * s, (c.y - y0) * s); g.save();
         if (!frente) { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; brilho(g, 0, -60, 130, '#ffb860', .3); g.globalCompositeOperation = 'source-over'; if (f.ok) g.drawImage(f.i, -120, -180, 240, 190); }
         else { const b = c.tipo === 'fonte' && vistas.has('fonte') && c.hora < 0 ? 99 : (ms - c.hora) / 1000; if (!calmo && b >= 0 && b < DURA[c.tipo] && (c.tipo !== 'fonte' || vistas.has('fonte'))) EFEITO[c.tipo](g, b, ms / 1000); else if (calmo && c.tipo === 'fonte' && vistas.has('fonte')) EFEITO.fonte(g, 9, 1); }

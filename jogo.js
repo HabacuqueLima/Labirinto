@@ -25,31 +25,32 @@
   const escuro = (x, y) => { let v = 0; for (const [a, b, r, f] of CIDADE.noite) v = Math.max(v, f * Math.min(1, Math.max(0, 1 - Math.hypot(x - a, y - b) / r) * 1.9)); return v * v * (3 - 2 * v); };
   const gente = Gente($('gente'), GENTE, GATOS, calmo, i => baloes.soltos.has(i), extra);
   let venceu = false, saiu = true;
-  pecas = Pecas(PECAS, calmo, () => pede()); const luzes = Luzes($('luzes'), LUZES);
+  pecas = Pecas(PECAS, calmo, () => pede()); const luzes = Luzes($('luzes'), LUZES, escuro), lojas = Lojas($('lojas'), LOJAS, () => { if (L) pede(); });
+  for (const i of document.querySelectorAll('img[data-figura]')) i.src = FIGURAS[i.dataset.figura];
   const VAO = { magico: 118, realejo: 118, fonte: 100, flores: 100, fogos: 85 };
   function abreLabirinto(semente = Math.floor(Math.random() * 2 ** 31)) { // sorteia o caminho desta partida e põe a menina no início
     M = Sorteio(CIDADE, semente); J = Regras(M); ACHADOS = M.achados; p = J.inicio; INI = p.r * COLS + Math.floor(p.x / 500); obras.clear(); achou.clear(); passou.clear(); onde = -1;
     // Becos de verdade: uma só saída, contando as portas trancadas como saídas.
     SAIDAS = new Map(M.alturaPiso.map((y, i) => [i, y == null ? 0 : J.vizinhos(i).length])); for (const [c, r] of M.portas) for (const k of [0, 1]) SAIDAS.set(r * COLS + c + k, SAIDAS.get(r * COLS + c + k) + 1);
-    ESCADA = new Map(M.escadas.map(e => [e[1] * COLS + e[0], e])); pecas.monta(M, obras); cenas.abre(M.cenas); const vaos = M.cenas.map(c => ({ ...c, vao: VAO[c.tipo] })); gente.abre(vaos); baloes.soltos.clear(); baloes.abre(vaos);
-    luzes.abre(M.escadas.map(([c, r, , x]) => [x, M.alturaPiso[(r - 1) * COLS + c]])); [cx, cy] = J.xy(p); cy -= 200;
+    ESCADA = new Map(M.escadas.map(e => [e[1] * COLS + e[0], e])); pecas.monta(M, obras); cenas.abre(M.cenas); const vaos = M.cenas.map(c => ({ ...c, vao: VAO[c.tipo] })); const { luz: acesas, gatos } = lojas.monta(M, escuro); gente.abre(vaos, gatos); baloes.soltos.clear(); baloes.abre(vaos);
+    luzes.abre(M.escadas.map(([c, r, , x]) => [x, M.alturaPiso[(r - 1) * COLS + c]]), acesas); [cx, cy] = J.xy(p); cy -= 200;
   }
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
   // O zoom mínimo mostra pouco mais que uma das 24 partes: o mapa completo nunca aparece.
   const zMin = () => Math.max(L / 1150, A / 2300), zMax = () => zMin() * 3.2;
   // A luneta mostra um pouco mais, por alguns segundos: ainda longe de ser a cidade inteira.
   const LUNETA = 1.7; let longe = 0, tempoLonge = 0, zPerto = 0; const suave = v => v * v * (3 - 2 * v);
-  const SOBRA = 60; // a rua de baixo sobe um pouco, para não ficar atrás da bolsa e dos botões
-  const limita = () => { z = lim(z, longe ? zMin() / LUNETA : zMin(), zMax()); cx = lim(cx, L / 2 / z, LARG - L / 2 / z); cy = lim(cy, A / 2 / z, ALT + SOBRA / z - A / 2 / z); };
+  let sobra = 0; // a rua de baixo sobe um pouco, para não ficar atrás da bolsa e dos botões
+  const limita = () => { z = lim(z, longe ? zMin() / LUNETA : zMin(), zMax()); cx = lim(cx, L / 2 / z, LARG - L / 2 / z); cy = lim(cy, A / 2 / z, ALT + sobra / z - A / 2 / z); };
 
   function carrega() { // só as partes próximas da tela
     const mx = L / 2 / z + 450, my = A / 2 / z + 500, quer = new Set();
     for (let l = Math.max(0, Math.floor((cy - my) / PH)); l < LIN && l * PH < cy + my; l++) for (let c = Math.max(0, Math.floor((cx - mx) / PW)); c < COL && c * PW < cx + mx; c++) {
       const n = `l${l + 1}-c${String(c + 1).padStart(2, '0')}`; quer.add(n); if (partes.has(n)) continue;
       const i = new Image(); i.alt = ''; i.draggable = false; i.decoding = 'async'; i.style.left = c * PW + 'px'; i.style.top = l * PH + 'px';
-      i.onload = () => i.classList.add('ok'); i.onerror = () => { i.remove(); setTimeout(() => { partes.delete(n); pede(); }, 1500); }; i.src = `mapa/${n}.webp`; partes.set(n, i); mapa.prepend(i);
+      i.onload = () => i.classList.add('ok'); i.onerror = () => { i.remove(); setTimeout(() => { partes.delete(n); pede(); }, 1500); }; i.src = `mapa/${n}.webp`; partes.set(n, i); $('lojas').after(i);
     }
-    gente.carrega(quer, pede);
+    gente.carrega(quer, pede); lojas.carrega(cx - mx, cy - my, cx + mx, cy + my);
     for (const [n, i] of partes) if (!quer.has(n) && partes.size > 9) { i.remove(); partes.delete(n); }
   }
   function avisa(titulo, texto, dura) { clearTimeout(relogio); dica.firstElementChild.textContent = titulo; dica.lastElementChild.textContent = texto; dica.classList.remove('fora'); if (dura) relogio = setTimeout(() => dica.classList.add('fora'), dura); }
@@ -62,13 +63,13 @@
   function conta() {
     const gatos = amigos.total; $('cg').lastElementChild.textContent = `${gatos}/4`; $('cg').setAttribute('aria-label', `Gatos amigos: ${gatos} de 4`); $('luneta').hidden = !tem('luneta'); $('abre').hidden = gatos < 4;
     for (const n of ['chapeu', 'sombrinha', 'patins', 'lanterna']) eu.classList.toggle('tem-' + n, tem(n)); luz.hidden = !tem('lanterna'); [...$('turma').children].forEach((g, i) => g.classList.toggle('falta', !tem('gato' + i)));
-    const n = picaretas(), c = CORES.map((_, i) => i).filter(temChave), b = $('bolsa'), figura = (q, alt) => { const f = new Image(); f.src = `mapa/item-${q}.webp`; f.alt = alt; return f; };
-    b.hidden = !n && !c.length; b.replaceChildren(...c.map(i => figura('chave' + i, 'Chave ' + CORES[i]))); if (n) { const q = document.createElement('b'); q.textContent = '×' + n; q.setAttribute('aria-label', plural(n, 'picareta', 'picaretas')); b.append(figura('picareta', ''), q); }
+    const n = picaretas(), c = CORES.map((_, i) => i).filter(temChave), b = $('bolsa'), figura = (q, alt) => { const f = new Image(); f.src = FIGURAS['item-' + q]; f.alt = alt; return f; };
+    b.hidden = !n && !c.length; sobra = b.hidden && $('luneta').hidden && $('abre').hidden ? 0 : 60; b.replaceChildren(...c.map(i => figura('chave' + i, 'Chave ' + CORES[i]))); if (n) { const q = document.createElement('b'); q.textContent = '×' + n; q.setAttribute('aria-label', plural(n, 'picareta', 'picaretas')); b.append(figura('picareta', ''), q); }
     const m = caidos(), p = obras.size - m, surpresas = [...achou].filter(i => PECA[ACHADOS[i].tipo]).length + cenas.vistas.size; $('resumo').textContent = `Portas abertas: ${p} de ${M.portas.length}. Muros derrubados: ${m}. Surpresas nos becos: ${surpresas} de 11.`; $('turma').setAttribute('aria-label', `Gatos amigos: ${gatos} de 4`); $('continua').textContent = surpresas === 11 && gatos === 4 ? 'Continuar passeando' : 'Continuar procurando';
   }
   function poe() { // desenha no mapa os achados que ainda não foram recolhidos
     for (const f of figuras) f?.remove(); figuras.length = 0; amigos.zera(); for (const i of achou) if (gatoDe(ACHADOS[i]) >= 0) amigos.entra(gatoDe(ACHADOS[i]), p);
-    ACHADOS.forEach((a, i) => { if (achou.has(i)) return; const f = figuras[i] = new Image(); f.className = 'achado'; f.alt = ''; f.draggable = false; f.src = `mapa/achado-${a.tipo + (a.cor ?? '')}.webp`; f.style.transformOrigin = '70px 100px'; f.style.transform = `translate(${a.x}px,${a.y}px)`; const claro = 1 - .5 * escuro(a.x, a.y); if (claro < .99) f.style.filter = `brightness(${claro.toFixed(2)})`; eu.before(f); });
+    ACHADOS.forEach((a, i) => { if (achou.has(i)) return; const f = figuras[i] = new Image(); f.className = 'achado'; f.alt = ''; f.draggable = false; f.src = FIGURAS['achado-' + a.tipo + (a.cor ?? '')]; f.style.transformOrigin = '70px 100px'; f.style.transform = `translate(${a.x}px,${a.y}px)`; const claro = 1 - .5 * escuro(a.x, a.y); if (claro < .99) f.style.filter = `brightness(${claro.toFixed(2)})`; eu.before(f); });
     conta();
   }
   function recolhe(i) {
@@ -83,7 +84,7 @@
 
   function usa(item, o, s) { // abre a porta ou derruba o muro
     espera = o.muro ? 750 : 600; obras.set(o.id, performance.now() + (o.muro ? 300 : 250)); J.abrir(o.id); insiste = 0; lado = s; som.toca(o.muro ? 'muro' : 'porta'); conta(); acende(performance.now());
-    if (calmo || !eu.animate) return; const f = new Image(), [x, y] = J.xy(p), vai = (dx, dy, g) => ({ transform: `translate(${x + s * dx}px,${y - 34 + dy}px) scaleX(${s}) rotate(${g}deg)` }); f.src = `mapa/item-${item}.webp`; f.alt = ''; f.className = 'achado'; f.style.zIndex = 3; f.style.transformOrigin = '70px 100px'; mapa.append(f);
+    if (calmo || !eu.animate) return; const f = new Image(), [x, y] = J.xy(p), vai = (dx, dy, g) => ({ transform: `translate(${x + s * dx}px,${y - 34 + dy}px) scaleX(${s}) rotate(${g}deg)` }); f.src = FIGURAS['item-' + item]; f.alt = ''; f.className = 'achado'; f.style.zIndex = 3; f.style.transformOrigin = '70px 100px'; mapa.append(f);
     f.animate(o.muro ? [vai(8, -20, -70), { ...vai(8, -24, -80), offset: .4 }, vai(34, -4, 35), { ...vai(34, -4, 35), opacity: 0 }] : [vai(8, -30, 0), { ...vai(56, -26, 0), offset: .5 }, vai(56, -26, 90), { ...vai(56, -26, 90), opacity: 0 }], { duration: 620, easing: 'ease-in' }).onfinish = () => f.remove();
   }
   function ondeEsta(i, r, x) { // dica de direção da chave, vista da porta
@@ -127,7 +128,7 @@
     pedido = 0; if (!L) return; // a tela ainda não foi medida
     const dt = lim(t - antes, 1, 50); antes = t; let mais = passo(dt) || plano.length > 0 || direcao()[0] !== 0; if (amigos.anda(p, dt)) mais = true;
     if (tempoLonge > 0 || longe) { tempoLonge -= dt; longe = calmo ? +(tempoLonge > 0) : lim(longe + (tempoLonge > 0 ? 1 : -1) * dt / 650, 0, 1); const e = suave(longe); z = 1 / ((1 - e) / zPerto + e * LUNETA / zMin()); $('lente').style.opacity = e; mais = true; if (!longe) { z = zPerto; setTimeout(recarrega, 12000); } }
-    if (segue && !dedos.size) { const [x, y] = J.xy(p), k = 1 - Math.exp(-dt / 170), ax = lim(x, L / 2 / z, LARG - L / 2 / z), ay = lim(y - 130, A / 2 / z, ALT + SOBRA / z - A / 2 / z); cx += (ax - cx) * k; cy += (ay - cy) * k; if (Math.hypot(ax - cx, ay - cy) > .5) mais = true; }
+    if (segue && !dedos.size) { const [x, y] = J.xy(p), k = 1 - Math.exp(-dt / 170), ax = lim(x, L / 2 / z, LARG - L / 2 / z), ay = lim(y - 130, A / 2 / z, ALT + sobra / z - A / 2 / z); cx += (ax - cx) * k; cy += (ay - cy) * k; if (Math.hypot(ax - cx, ay - cy) > .5) mais = true; }
     else if (!dedos.size && Math.hypot(vx, vy) > .01) { cx -= vx * dt; cy -= vy * dt; const f = Math.exp(-dt / 320); vx *= f; vy *= f; mais = true; }
     limita(); mapa.style.transform = `translate3d(${L / 2 - cx * z}px,${A / 2 - cy * z}px,0) scale(${z})`; carrega(); acende(t); acha.hidden = segue || acabou;
     if (mais) pede(); else antes = 0;
@@ -184,25 +185,27 @@
   document.addEventListener('gesturestart', e => e.preventDefault());
   for (const t of ['click', 'pointerup']) acha.addEventListener(t, () => { segue = true; vx = vy = 0; tela.focus({ preventScroll: true }); pede(); });
   // Mapa da cidade inteira: só depois dos quatro gatos. Mostra onde ela está e as portas ainda trancadas, sem marcar o caminho.
-  const cidade = $('cidade'), rolo = $('rolo'), folha = $('folha');
+  const cidade = $('cidade'), rolo = $('rolo'), folha = $('folha'); let planta = null;
+  function pintaMapa() { // lojas, cidade e, por cima, escadas, bloqueios e portas desta partida
+    if (cidade.hidden) return; const q = $('trilhas'), g = q.getContext('2d'); q.width = 2000; q.height = 1500; g.fillStyle = '#c9b48a'; g.fillRect(0, 0, 2000, 1500); if (!lojas.mapa(g, .25) || !planta.complete || !planta.naturalWidth || (g.drawImage(planta, 0, 0), !pecas.mapa(g, .25))) setTimeout(pintaMapa, 300);
+  }
   function amplia(sim, u = .5, v = .5) { rolo.classList.toggle('perto', sim); if (sim) { folha.scrollLeft = u * rolo.offsetWidth - folha.clientWidth / 2; folha.scrollTop = v * rolo.offsetHeight - folha.clientHeight / 2; } }
   function abreMapa() {
-    teclas.clear(); plano = []; const i = rolo.querySelector('img'); if (!i.getAttribute('src')) i.src = 'mapa/cidade.webp'; for (const e of rolo.querySelectorAll('i')) e.remove();
+    teclas.clear(); plano = []; if (!planta?.naturalWidth) { planta = new Image(); planta.src = 'mapa/cidade.webp'; } for (const e of rolo.querySelectorAll('i')) e.remove();
     const ponto = (x, y, c, cor) => { const e = document.createElement('i'); e.className = c; e.style.left = x / LARG * 100 + '%'; e.style.top = y / ALT * 100 + '%'; if (cor) e.style.background = cor; rolo.append(e); }; M.portas.forEach(([c, r], k) => { if (!obras.has(portaDe(k))) ponto((c + 1) * 500, M.alturaPiso[r * COLS + c] - 80, 'tranca', ['#d93a32', '#2f7fe0', '#2fa35a', '#f2b51f', '#9a55d0'][k]); });
-    const q = $('trilhas'); q.width = 2000; q.height = 1500; pecas.mapa(q.getContext('2d'), .25); // escadas, bloqueios e portas desta partida
-    const [x, y] = J.xy(p); ponto(x, y - 70, 'ela'); cidade.hidden = false; amplia(false); $('fecha').focus({ preventScroll: true });
+    const [x, y] = J.xy(p); ponto(x, y - 70, 'ela'); cidade.hidden = false; pintaMapa(); amplia(false); $('fecha').focus({ preventScroll: true });
   }
   function fechaMapa() { cidade.hidden = true; $('trilhas').width = $('trilhas').height = 1; tela.focus({ preventScroll: true }); pede(); }
   rolo.addEventListener('click', e => { const b = rolo.getBoundingClientRect(); amplia(!rolo.classList.contains('perto'), (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); });
   $('abre').addEventListener('click', abreMapa); $('fecha').addEventListener('click', fechaMapa); $('luneta').addEventListener('click', espia);
-  const ajuda = () => avisa('Labirinto', toque ? 'Toque na rua ou em uma escada para andar. Ache as chaves das portas, derrube muros com a picareta e chegue à torre do relógio! O caminho muda a cada jogo.' : 'Use as setas para andar e usar as escadas. Ache as chaves das portas, derrube muros com a picareta e chegue à torre do relógio! O caminho muda a cada jogo.');
+  const ajuda = () => avisa('Labirinto', toque ? 'Toque na rua ou em uma escada para andar. Ache as chaves das portas, derrube muros com a picareta e chegue à torre do relógio! O caminho e as lojas mudam a cada jogo.' : 'Use as setas para andar e usar as escadas. Ache as chaves das portas, derrube muros com a picareta e chegue à torre do relógio! O caminho e as lojas mudam a cada jogo.');
   $('continua').addEventListener('click', () => { acabou = false; fim.hidden = true; tela.focus({ preventScroll: true }); pede(); });
   $('denovo').addEventListener('click', () => { abreLabirinto(); plano = []; acabou = comecou = venceu = false; saiu = true; tempoLonge = 0; espera = insiste = batida = 0; alem = null; baloes.poe(); poe(); ms = 0; segue = true; lado = 1; alvo.hidden = true; fim.hidden = true; ajuda(); tela.focus(); pede(); });
   const medida = new ResizeObserver(() => { if (longe) { z = zPerto; longe = tempoLonge = 0; $('lente').style.opacity = 0; setTimeout(recarrega, 12000); } const k = L ? z / zMin() : 1.15; L = tela.clientWidth; A = tela.clientHeight; z = zMin() * k; pede(); }); medida.observe(tela); if (!calmo) requestAnimationFrame(pisca);
 
   // Guarda a partida quando a página recebe uma versão nova.
-  const hot = window.claude?.hot; hot?.snapshot?.(() => { const q = p.e ? { r: p.e.r, x: p.e.xb } : p; return { v: 5, semente: M.semente, obras: [...obras.keys()], cenas: [...cenas.vistas], passou: [...passou], r: q.r, x: q.x, ms, comecou, venceu, achou: [...achou], soltos: [...baloes.soltos] }; });
-  const volta = d => { if (d?.v === 5) { // partidas de versões anteriores não servem nesta
+  const hot = window.claude?.hot; hot?.snapshot?.(() => { const q = p.e ? { r: p.e.r, x: p.e.xb } : p; return { v: 6, semente: M.semente, obras: [...obras.keys()], cenas: [...cenas.vistas], passou: [...passou], r: q.r, x: q.x, ms, comecou, venceu, achou: [...achou], soltos: [...baloes.soltos] }; });
+  const volta = d => { if (d?.v === 6) { // partidas de versões anteriores não servem nesta
     abreLabirinto(d.semente);    cenas.repoe(d.cenas); for (const v of d.passou || []) passou.add(v);
     for (const k of d.obras || []) if (J.fechados.has(k)) { obras.set(k, -1e9); J.abrir(k); }
     p = { r: d.r, x: d.x }; ms = d.ms || 0; comecou = !!d.comecou; venceu = !!d.venceu; saiu = !J.chegou(p); for (const i of d.achou || []) if (ACHADOS[i]) achou.add(i); for (const i of d.soltos || []) if (BALOES[i]) baloes.soltos.add(i); baloes.poe(); poe(); if (comecou) dica.classList.add('fora');[cx, cy] = J.xy(p); pede(); } };

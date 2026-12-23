@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Labirinto</title>
-<link rel="icon" type="image/webp" href="mapa/item-chave3.webp">
+<link rel="icon" type="image/webp" href="mapa/icone.webp">
 <meta name="description" content="Jogo de labirinto em uma cidade histórica ilustrada, no estilo dos livros de procurar personagens. A pessoa leva uma menina de franja reta e casaco amarelo por ruas, escadas e passarelas até a torre do relógio, com as setas do teclado ou tocando na tela, abre portas com chaves coloridas, derruba muros com picaretas, reúne quatro gatos amigos e descobre surpresas nos becos, vendo só um pedaço do mapa por vez.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -38,6 +38,7 @@ body{display:grid;place-items:center;font:600 17px/1.35 "Josefin Sans",system-ui
 @keyframes pula{to{transform:translateY(-4px)}}
 #alvo i{position:absolute;left:-34px;top:-13px;width:68px;height:26px;border:7px solid var(--ouro);border-radius:50%;box-shadow:0 0 0 4px var(--tinta),inset 0 0 0 4px var(--tinta)}
 #alvo.nao i{left:-28px;top:-28px;width:56px;height:56px;border:0;box-shadow:none;background:linear-gradient(45deg,transparent 40%,#e0314f 40% 60%,transparent 60%),linear-gradient(-45deg,transparent 40%,#e0314f 40% 60%,transparent 60%)}
+#lojas canvas{position:absolute;pointer-events:none}
 #luzes,#gente{position:absolute;left:0;top:0;z-index:1;pointer-events:none;transform-origin:0 0}
 .balao{position:absolute;left:0;top:0;z-index:1;pointer-events:none}
 .balao svg{position:absolute;left:0;top:0;overflow:visible;animation:brisa 3.4s ease-in-out infinite alternate}
@@ -76,7 +77,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cidade p{margin:0}
 #folha{width:100%;min-height:0;overflow:auto;display:grid;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #rolo{position:relative;margin:auto;width:min(100vw,calc((100dvh - 125px)*4/3));aspect-ratio:4/3;cursor:zoom-in}#rolo.perto{width:max(1200px,220vw);cursor:zoom-out}
-#rolo img{width:100%;height:100%;display:block}#rolo canvas{position:absolute;inset:0;width:100%;height:100%}#rolo i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 2px var(--tinta)}#rolo .ela{border-radius:50%;background:#ffc928;width:20px;height:20px;margin:-10px;animation:pulsa .8s ease-in-out infinite alternate}
+#rolo canvas{position:absolute;inset:0;width:100%;height:100%}#rolo i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 2px var(--tinta)}#rolo .ela{border-radius:50%;background:#ffc928;width:20px;height:20px;margin:-10px;animation:pulsa .8s ease-in-out infinite alternate}
 @keyframes pulsa{to{scale:1.5}}
 #botoes{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
 #botoes button{width:46px;height:46px;padding:0;display:grid;place-items:center;background:#fff3d0}
@@ -97,6 +98,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 <body>
 <main id="tela" tabindex="0" aria-label="Labirinto. Use as setas do teclado para andar e subir ou descer escadas.">
   <div id="mapa">
+    <div id="lojas" aria-hidden="true"></div>
     <canvas id="gente" aria-hidden="true"></canvas>
     <canvas id="luzes" aria-hidden="true"></canvas>
     <div id="alvo" hidden><i></i></div>
@@ -139,21 +141,24 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
   <button id="som" type="button" aria-label="Todos os sons" aria-pressed="true"><svg viewBox="0 0 40 40" aria-hidden="true" fill="none" stroke="#2b1b15" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15h7l10 -9v28l-10 -9h-7z" fill="#ffd23a"/><path class="on" d="M28 14q5 6 0 12M32 9q9 11 0 22"/><path class="off" d="M28 15l9 10M37 15l-9 10"/></svg></button></div>
   <div id="uteis"><button id="acha" type="button" hidden>Voltar à menina</button>
   <button id="abre" type="button" aria-label="Mapa da cidade inteira" hidden><svg viewBox="0 0 40 40" aria-hidden="true" stroke="#2b1b15" stroke-width="3" stroke-linejoin="round"><path d="M4 9l11 -4 10 4 11 -4v26l-11 4 -10 -4 -11 4z" fill="#fff8ea"/><path d="M15 5v26M25 9v26" fill="none"/><path d="M8 24q6 -8 12 -2t12 -9" fill="none" stroke="#c9302c" stroke-dasharray="4 4"/></svg></button>
-  <button id="luneta" type="button" aria-label="Usar a luneta" hidden><img src="mapa/achado-luneta.webp" alt=""></button></div>
+  <button id="luneta" type="button" aria-label="Usar a luneta" hidden><img data-figura="achado-luneta" alt=""></button></div>
   <section id="fim" role="dialog" aria-modal="true" aria-labelledby="titulo" hidden><div>
     <svg viewBox="0 0 100 100" aria-hidden="true" stroke="#2b1b15" stroke-width="4" stroke-linejoin="round"><path d="M28 20H12q0 26 22 28M72 20h16q0 26 -22 28" fill="none" stroke-width="10"/><path d="M28 20H12q0 26 22 28M72 20h16q0 26 -22 28" fill="none" stroke="#f6c12e" stroke-width="4"/><path d="M26 10h48q0 48 -19 52v14h-10V62Q26 58 26 10z" fill="#f6c12e"/><path d="M30 76h40v14H30z" fill="#a5622b"/></svg>
     <h1 id="titulo">Você chegou!</h1><p id="tempo"></p><div id="turma" role="img"><span></span><span></span><span></span><span></span></div><p id="resumo"></p><button id="continua" type="button">Continuar procurando</button><button id="denovo" type="button">Jogar de novo</button>
   </div></section>
 </main>
-<section id="cidade" role="dialog" aria-modal="true" aria-label="Mapa da cidade inteira. Toque para ampliar." hidden><div id="folha"><div id="rolo"><img alt="Mapa da cidade inteira"><canvas id="trilhas" width="1" height="1" aria-hidden="true"></canvas></div></div><p>Toque no mapa para ver de perto.</p><button id="fecha" type="button">Voltar ao jogo</button></section>
+<section id="cidade" role="dialog" aria-modal="true" aria-label="Mapa da cidade inteira. Toque para ampliar." hidden><div id="folha"><div id="rolo"><canvas id="trilhas" width="1" height="1" role="img" aria-label="Mapa da cidade inteira"></canvas></div></div><p>Toque no mapa para ver de perto.</p><button id="fecha" type="button">Voltar ao jogo</button></section>
 <script src="mapa/caminhos.js"></script>
 <script src="mapa/luzes.js"></script>
 <script src="mapa/baloes.js"></script>
 <script src="mapa/gente.js"></script>
+<script src="mapa/lojas.js"></script>
+<script src="mapa/figuras.js"></script>
 <script src="mapa/pecas.js"></script>
 <script src="sorteio.js"></script>
 <script src="regras.js"></script>
 <script src="luzes.js"></script>
+<script src="lojas.js"></script>
 <script src="pecas.js"></script>
 <script src="gente.js"></script>
 <script src="baloes.js"></script>
