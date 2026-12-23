@@ -2,7 +2,7 @@
 //   no piso:   { r: andar, x }
 //   na escada: { e: escada, u: 0 (pé) a 1 (topo) }
 globalThis.Regras = d => {
-  const COLS = 24, CW = 500, LARG = 12000, FOLGA = 72, ALCANCE = 190;
+  const COLS = d.colunas, CW = 500, LARG = COLS * CW, FOLGA = 72, ALCANCE = 190;
   const id = (c, r) => r * COLS + c, lados = new Set(d.lados.map(([c, r]) => id(c, r))), sobe = new Map(), col = x => Math.min(COLS - 1, Math.max(0, Math.floor(x / CW)));
   const fechados = new Map([...d.portas.map(([c, r], i) => [id(c, r), { porta: i }]), ...d.muros.map(([c, r]) => [id(c, r), { muro: 1 }])]), originais = new Set(lados);
   for (const [k, o] of fechados) { o.id = k; o.r = Math.floor(k / COLS); o.x = (k % COLS + 1) * CW; }
@@ -63,7 +63,7 @@ globalThis.Regras = d => {
     let melhor = null;
     if (!semEscada) for (const e of sobe.values()) { if (y < e.yt + 12 || y > e.yb - 45) continue; const u = (y - e.yb) / (e.yt - e.yb), q = Math.abs(x - (e.xb + (e.xt - e.xb) * u)); if (q < 48 && (!melhor || q < melhor.q)) melhor = { e, q }; }
     if (melhor) return { e: melhor.e };
-    const c = col(x); for (let r = 0; r < 19; r++) if (existe(c, r) && y < d.alturaPiso[id(c, r)] + 45) return y < d.alturaPiso[id(c, r)] - 1250 ? null : { r, x: Math.min(max(c, r) - (abre(c, r, 1) ? 1 : 0), Math.max(min(c, r), x)) };
+    const c = col(x); for (let r = 0; r < d.andares; r++) if (existe(c, r) && y < d.alturaPiso[id(c, r)] + 45) return y < d.alturaPiso[id(c, r)] - 1250 ? null : { r, x: Math.min(max(c, r) - (abre(c, r, 1) ? 1 : 0), Math.max(min(c, r), x)) };
     return null;
   }
   // Portas e muros: cada um fecha a passagem entre uma coluna e a seguinte, até ser aberto.

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Labirinto</title>
 <link rel="icon" type="image/webp" href="mapa/item-chave3.webp">
-<meta name="description" content="Jogo de labirinto em uma cidade histórica ilustrada, no estilo dos livros de procurar personagens. A pessoa leva uma menina de franja reta e casaco amarelo por ruas, escadas e passarelas até a torre do relógio, com as setas do teclado ou tocando na tela, abre portas com chaves coloridas, derruba muros com picaretas, reúne quatro gatos amigos e procura estrelas escondidas, vendo só um pedaço do mapa por vez.">
+<meta name="description" content="Jogo de labirinto em uma cidade histórica ilustrada, no estilo dos livros de procurar personagens. A pessoa leva uma menina de franja reta e casaco amarelo por ruas, escadas e passarelas até a torre do relógio, com as setas do teclado ou tocando na tela, abre portas com chaves coloridas, derruba muros com picaretas, reúne quatro gatos amigos e descobre surpresas nos becos, vendo só um pedaço do mapa por vez.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lobster&family=Josefin+Sans:wght@600&display=swap">
@@ -17,7 +17,7 @@ body{display:grid;place-items:center;font:600 17px/1.35 "Josefin Sans",system-ui
 #tela{position:relative;height:100dvh;width:min(100vw,56dvh);overflow:hidden;background:#3b3352;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;outline:0}
 @media(max-width:600px) and (orientation:portrait){#tela{width:100vw}}
 #tela.pega{cursor:grabbing}
-#mapa{position:absolute;left:0;top:0;width:12000px;height:8000px;transform-origin:0 0;will-change:transform}
+#mapa{position:absolute;left:0;top:0;width:8000px;height:6000px;transform-origin:0 0;will-change:transform}
 #mapa img:not(.achado){position:absolute;width:1001px;height:2001px;opacity:0;transition:opacity .25s;pointer-events:none}
 #mapa img.ok{opacity:1}
 #eu,#alvo{position:absolute;left:0;top:0;z-index:2;pointer-events:none;will-change:transform}
@@ -75,7 +75,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cidade{position:fixed;inset:0;z-index:9;display:grid;grid-template-rows:1fr auto auto;justify-items:center;gap:12px;padding:12px 0 calc(16px + env(safe-area-inset-bottom));background:#1c1830}
 #cidade p{margin:0}
 #folha{width:100%;min-height:0;overflow:auto;display:grid;touch-action:pan-x pan-y;overscroll-behavior:contain}
-#rolo{position:relative;margin:auto;width:min(100vw,calc((100dvh - 125px)*1.5));aspect-ratio:3/2;cursor:zoom-in}#rolo.perto{width:max(1500px,220vw);cursor:zoom-out}
+#rolo{position:relative;margin:auto;width:min(100vw,calc((100dvh - 125px)*4/3));aspect-ratio:4/3;cursor:zoom-in}#rolo.perto{width:max(1200px,220vw);cursor:zoom-out}
 #rolo img{width:100%;height:100%;display:block}#rolo i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 2px var(--tinta)}#rolo .ela{border-radius:50%;background:#ffc928;width:20px;height:20px;margin:-10px;animation:pulsa .8s ease-in-out infinite alternate}
 @keyframes pulsa{to{scale:1.5}}
 #botoes{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
@@ -130,8 +130,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     </div>
   </div>
   <div id="conta">
-    <span role="img" id="ce"><svg viewBox="0 0 40 40" aria-hidden="true" stroke="#2b1b15" stroke-width="3" stroke-linejoin="round"><path d="M20 3l5 11 12 1 -9 8 3 12 -11 -6 -11 6 3 -12 -9 -8 12 -1z" fill="#ffd23a"/></svg><b></b></span>
-    <span role="img" id="cg" hidden><svg viewBox="0 0 40 40" aria-hidden="true" stroke="#2b1b15" stroke-width="3" stroke-linejoin="round"><path d="M7 5l8 6q5 -1 10 0l8 -6v17q0 13 -13 13t-13 -13z" fill="#8b8f99"/><path d="M14 20v3M26 20v3M18 27h4" stroke-linecap="round"/></svg><b></b></span>
+    <span role="img" id="cg"><svg viewBox="0 0 40 40" aria-hidden="true" stroke="#2b1b15" stroke-width="3" stroke-linejoin="round"><path d="M7 5l8 6q5 -1 10 0l8 -6v17q0 13 -13 13t-13 -13z" fill="#8b8f99"/><path d="M14 20v3M26 20v3M18 27h4" stroke-linecap="round"/></svg><b></b></span>
   </div>
   <div id="lente" aria-hidden="true"></div>
   <div id="bolsa" role="group" aria-label="Bolsa" hidden></div>
