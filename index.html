@@ -76,7 +76,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 #cidade p{margin:0}
 #folha{width:100%;min-height:0;overflow:auto;display:grid;touch-action:pan-x pan-y;overscroll-behavior:contain}
 #rolo{position:relative;margin:auto;width:min(100vw,calc((100dvh - 125px)*4/3));aspect-ratio:4/3;cursor:zoom-in}#rolo.perto{width:max(1200px,220vw);cursor:zoom-out}
-#rolo img{width:100%;height:100%;display:block}#rolo i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 2px var(--tinta)}#rolo .ela{border-radius:50%;background:#ffc928;width:20px;height:20px;margin:-10px;animation:pulsa .8s ease-in-out infinite alternate}
+#rolo img{width:100%;height:100%;display:block}#rolo canvas{position:absolute;inset:0;width:100%;height:100%}#rolo i{position:absolute;width:14px;height:14px;margin:-7px;border:2px solid #fff;border-radius:4px;box-shadow:0 0 0 2px var(--tinta)}#rolo .ela{border-radius:50%;background:#ffc928;width:20px;height:20px;margin:-10px;animation:pulsa .8s ease-in-out infinite alternate}
 @keyframes pulsa{to{scale:1.5}}
 #botoes{position:absolute;right:calc(12px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));display:flex;gap:8px}
 #botoes button{width:46px;height:46px;padding:0;display:grid;place-items:center;background:#fff3d0}
@@ -145,13 +145,16 @@ button:focus-visible{outline:3px solid #fff;outline-offset:2px}
     <h1 id="titulo">Você chegou!</h1><p id="tempo"></p><div id="turma" role="img"><span></span><span></span><span></span><span></span></div><p id="resumo"></p><button id="continua" type="button">Continuar procurando</button><button id="denovo" type="button">Jogar de novo</button>
   </div></section>
 </main>
-<section id="cidade" role="dialog" aria-modal="true" aria-label="Mapa da cidade inteira. Toque para ampliar." hidden><div id="folha"><div id="rolo"><img alt="Mapa da cidade inteira"></div></div><p>Toque no mapa para ver de perto.</p><button id="fecha" type="button">Voltar ao jogo</button></section>
+<section id="cidade" role="dialog" aria-modal="true" aria-label="Mapa da cidade inteira. Toque para ampliar." hidden><div id="folha"><div id="rolo"><img alt="Mapa da cidade inteira"><canvas id="trilhas" width="1" height="1" aria-hidden="true"></canvas></div></div><p>Toque no mapa para ver de perto.</p><button id="fecha" type="button">Voltar ao jogo</button></section>
 <script src="mapa/caminhos.js"></script>
 <script src="mapa/luzes.js"></script>
 <script src="mapa/baloes.js"></script>
 <script src="mapa/gente.js"></script>
+<script src="mapa/pecas.js"></script>
+<script src="sorteio.js"></script>
 <script src="regras.js"></script>
 <script src="luzes.js"></script>
+<script src="pecas.js"></script>
 <script src="gente.js"></script>
 <script src="baloes.js"></script>
 <script src="cenas.js"></script>

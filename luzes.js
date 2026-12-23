@@ -19,13 +19,14 @@ globalThis.Luzes = (tela, d) => {
   const liga = v => Math.min(1, Math.max(0, .5 + v * 2.2));
   const lampada = (o, t) => { const u = t + o.f; return o.m === 0 ? liga(sin(u * 3 + (o.i % 2) * Math.PI)) : o.m === 1 ? liga(sin(u * 3.4 - o.i * Math.PI * .4) + .1) : o.m === 2 ? liga(sin(u * (1.6 + ale(o.x, o.i) * 1.8) + ale(o.i, o.y) * 9) + .15) : liga(sin(u * 2.4 - Math.floor(o.i / 5) * 1.6) + .1); };
   return {
+    abre(topos) { for (const l of casas.values()) for (const o of l) if (o.t === 'f') o.fora = topos.some(([x, y]) => Math.abs(o.x - x) < 44 && o.y > y && o.y < y + 60); }, // lâmpadas atrás do topo de uma escada
     desenha(ms, cx, cy, L, A, z) {
       const t = ms / 1000, k = Math.min(1.5, globalThis.devicePixelRatio || 1), W = Math.round(L * k), H = Math.round(A * k), x0 = cx - L / 2 / z, y0 = cy - A / 2 / z, s = z * k;
       if (tela.width !== W || tela.height !== H) { tela.width = W; tela.height = H; }
       tela.style.width = L / z + 'px'; tela.style.height = A / z + 'px'; tela.style.transform = `translate(${x0}px,${y0}px)`;
       g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.setTransform(s, 0, 0, s, -x0 * s, -y0 * s); let n = 0;
       for (let a = Math.floor((x0 - 400) / LADO); a * LADO < x0 + L / z + 400; a++) for (let b = Math.floor((y0 - 200) / LADO); b * LADO < y0 + A / z + 200; b++) for (const o of casas.get(a + '_' + b) || []) {
-        n++; const forte = .55 + .45 * o.n;
+        if (o.fora) continue; n++; const forte = .55 + .45 * o.n;
         if (o.t === 'v') { const c = chama(t, o.f); mancha('#ffb347', o.x, o.y, o.r * (1 + c * .12), o.r * (1 + c * .12), (.34 + c * .3) * forte); mancha('#fff2b8', o.x + sin(t * 5 + o.f) * 1.5, o.y + 2 - c * 2, 15 + c * 3, 21 + c * 6, .75 + c * .25); if (c < -.25) mancha('#2b1420', o.x, o.y, 24, 28, (-c - .25) * .85); }
         else if (o.t === 'j') { const c = chama(t * .8, o.f); g.globalAlpha = c > 0 ? c * .34 : -c * .42; g.fillStyle = c > 0 ? '#ffe9a0' : '#5a1f1c'; g.fillRect(o.x, o.y, o.w, o.h); if (o.n > .3) mancha('#ffb347', o.x + o.w / 2, o.y + o.h / 2, o.w * 1.3, o.h, (.16 + c * .14) * o.n); }
         else if (o.t === 'n') { const c = liga(sin(t * 1.7 + o.f) * .8 + .15); mancha(o.cor, o.x, o.y, o.w * .62, o.h * 1.15, (.08 + c * .5) * forte); }

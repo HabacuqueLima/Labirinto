@@ -1,7 +1,8 @@
 // Cenas dos becos: ficam quietas até a menina chegar. Desenhadas na mesma tela das pessoas, em coordenadas do mapa.
-globalThis.Cenas = (lista, calmo, pronto) => {
+globalThis.Cenas = (calmo, pronto) => {
   const sin = Math.sin, cos = Math.cos, ale = (a, b) => { const s = sin(a * 12.9898 + b * 78.233) * 43758.5453; return s - Math.floor(s); }, vistas = new Set();
-  const cenas = lista.map((c, i) => { const o = { ...c, i, hora: -9e9, perto: false, img: new Image() }; o.img.onload = () => { o.ok = true; pronto(); }; return o; }), CORES = ['#ff5a4d', '#ffd23a', '#4fd67a', '#4aa8ff', '#ff7ac8', '#c58bff'], DURA = { magico: 5, realejo: 11, flores: 8, fogos: 9, fonte: 1e9 };
+  let cenas = []; const figuras = {}, CORES = ['#ff5a4d', '#ffd23a', '#4fd67a', '#4aa8ff', '#ff7ac8', '#c58bff'], DURA = { magico: 5, realejo: 11, flores: 8, fogos: 9, fonte: 1e9 };
+  const figura = u => { const i = new Image(), o = { i, ok: false }; i.onload = () => { o.ok = true; pronto(); }; i.src = u; return o; };
   const roda = (g, x, y, r) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const brilho = (g, x, y, r, cor, a) => { const k = g.createRadialGradient(x, y, 0, x, y, r), v = parseInt(cor.slice(1), 16), c = q => `rgba(${v >> 16},${v >> 8 & 255},${v & 255},${q})`; k.addColorStop(0, c(a)); k.addColorStop(1, c(0)); g.fillStyle = k; g.fillRect(x - r, y - r, 2 * r, 2 * r); };
   const EFEITO = {
@@ -27,13 +28,13 @@ globalThis.Cenas = (lista, calmo, pronto) => {
     },
   };
   return {
-    vistas, zera() { vistas.clear(); for (const c of cenas) { c.hora = -9e9; c.perto = false; } }, repoe(l) { for (const n of l || []) if (cenas.some(c => c.tipo === n)) vistas.add(n); },
+    vistas, abre(lista) { vistas.clear(); cenas = lista.map(c => ({ ...c, hora: -9e9, perto: false })); }, repoe(l) { for (const n of l || []) if (cenas.some(c => c.tipo === n)) vistas.add(n); },
     chega(r, x, agora) { for (const c of cenas) { const perto = c.r === r && Math.abs(c.x - x) < 130, entrou = perto && !c.perto; c.perto = perto; if (entrou && agora - c.hora > (c.tipo === 'fonte' ? 6 : DURA[c.tipo]) * 1000) { c.hora = agora; vistas.add(c.tipo); return c.tipo; } } return null; },
     desenha(g, ms, x0, y0, x1, y1, s, frente) {
       for (const c of cenas) {
-        if (c.x + 330 < x0 || c.x - 330 > x1 || c.y + 30 < y0 || c.y - 480 > y1) continue; if (!c.img.src) c.img.src = `mapa/cena-${c.tipo}.webp`;
+        if (c.x + 330 < x0 || c.x - 330 > x1 || c.y + 30 < y0 || c.y - 480 > y1) continue; const f = figuras[c.tipo] ??= figura(`mapa/cena-${c.tipo}.webp`);
         g.setTransform(s, 0, 0, s, (c.x - x0) * s, (c.y - y0) * s); g.save();
-        if (!frente) { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; brilho(g, 0, -60, 130, '#ffb860', .3); g.globalCompositeOperation = 'source-over'; if (c.ok) g.drawImage(c.img, -120, -180, 240, 190); }
+        if (!frente) { g.globalAlpha = 1; g.globalCompositeOperation = 'lighter'; brilho(g, 0, -60, 130, '#ffb860', .3); g.globalCompositeOperation = 'source-over'; if (f.ok) g.drawImage(f.i, -120, -180, 240, 190); }
         else { const b = c.tipo === 'fonte' && vistas.has('fonte') && c.hora < 0 ? 99 : (ms - c.hora) / 1000; if (!calmo && b >= 0 && b < DURA[c.tipo] && (c.tipo !== 'fonte' || vistas.has('fonte'))) EFEITO[c.tipo](g, b, ms / 1000); else if (calmo && c.tipo === 'fonte' && vistas.has('fonte')) EFEITO.fonte(g, 9, 1); }
         g.restore();
       }
