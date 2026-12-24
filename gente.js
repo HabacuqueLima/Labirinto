@@ -1,4 +1,5 @@
 // Pessoas, cachorros e gatos da rua, desenhados por cima do mapa e sempre em movimento.
+const APONTAM = 15; // quantas pessoas mostram o caminho em cada partida; as outras não apontam
 globalThis.Gente = (tela, d, gatos, calmo, soltou, extra) => {
   const g = tela.getContext('2d'), folhas = new Map(), sin = Math.sin, partes = {}, bichos = [];
   const ale = (x, y) => { const s = sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); }, bicho = o => { o.voz = -9e9; o.perto = false; bichos.push(o); return o; };
@@ -6,7 +7,8 @@ globalThis.Gente = (tela, d, gatos, calmo, soltou, extra) => {
   for (const [n, v] of Object.entries(d)) partes[n] = v.map(([sx, sy, w, h, x, y, px, py, tipo]) => {
     const o = { sx, sy, w, h, x, y, px, py, tipo: tipo[0], f: ale(x, y) * 40, rit: .8 + ale(y, x) * .6 };
     if (o.tipo === 'c' || o.tipo === 'g') { o.r = +tipo.slice(1); return bicho(o); }
-    o.olha = parseInt(tipo.slice(1)) || 0; o.balao = tipo.endsWith('b') ? grupo(x, y) : -1; o.passeia = o.olha && ale(x + 3, y + 7) < (o.tipo === 'k' ? .6 : .45) ? 15 + ale(y + 5, x) * 13 : 0; return o;
+    if (o.tipo === 'a') { o.braco = tipo[1]; o.desenho = +tipo.slice(2); o.tipo = 'p'; }
+    o.olha = o.desenho || parseInt(tipo.slice(1)) || 0; o.balao = tipo.endsWith('b') ? grupo(x, y) : -1; o.passeia = o.olha && ale(x + 3, y + 7) < (o.tipo === 'k' ? .6 : .45) ? 15 + ale(y + 5, x) * 13 : 0; return o;
   });
   const fixos = bichos.length; // depois destes vêm os gatos de telhado
   function carrega(quer, pronto) { // junto com as partes do mapa
@@ -15,7 +17,13 @@ globalThis.Gente = (tela, d, gatos, calmo, soltou, extra) => {
   }
   return {
     carrega, bichos,
-    abre(vaos, telhado) { bichos.length = fixos; for (const [r, x] of [...gatos, ...telhado]) bicho({ tipo: 'g', r, x }); for (const o of [...Object.values(partes).flat(), ...bichos]) o.fora = vaos.some(v => Math.abs(o.x - v.x) < v.vao && (o.r === undefined ? o.y > v.y - 60 && o.y < v.y + 40 : o.r === v.r && o.y !== undefined)); }, // quem está na frente de uma cena dá lugar a ela
+    abre(vaos, telhado, guia, semente) { // guia(x, y): para onde aponta quem está ali, { braco, lado }
+      bichos.length = fixos; for (const [r, x] of [...gatos, ...telhado]) bicho({ tipo: 'g', r, x }); for (const o of [...Object.values(partes).flat(), ...bichos]) o.fora = vaos.some(v => Math.abs(o.x - v.x) < v.vao && (o.r === undefined ? o.y > v.y - 60 && o.y < v.y + 40 : o.r === v.r && o.y !== undefined));
+      const quem = Object.values(partes).flat().filter(o => o.braco), livres = quem.filter(o => o.braco === 'n' && !o.fora), sim = []; let n = semente % 9973; // sorteia quem aponta, de modo a ficarem espalhados
+      while (sim.length < APONTAM && livres.length) { let m = null; for (let k = 0; k < 6; k++) { const i = Math.floor(ale(++n, 7) * livres.length), q = Math.min(1e9, ...sim.map(o => Math.hypot(o.x - livres[i].x, o.y - livres[i].y))); if (!m || q > m.q) m = { i, q }; } sim.push(...livres.splice(m.i, 1)); }
+      const pes = new Set(sim.map(o => o.x + '_' + o.y)); for (const o of quem) { const aponta = pes.has(o.x + '_' + o.y), q = aponta ? guia(o.x, o.y) : { braco: 'n' }; if (q.braco !== o.braco) o.fora = true; else if (aponta) o.vira = q.lado * o.desenho; o.parado = aponta; }
+      return sim;
+    }, // quem está na frente de uma cena dá lugar a ela
     chama(r, x, agora) { // bichos que a menina acabou de alcançar respondem uma vez por passagem; devolve quantos cachorros e gatos
       const n = [0, 0]; for (const c of bichos) { if (c.fora) continue; const perto = c.r === r && Math.abs(c.x - x) < 85; if (perto && !c.perto && agora - c.voz > 2500) { c.voz = agora; n[c.tipo === 'c' ? 0 : 1]++; } c.perto = perto; } return n;
     },
@@ -29,7 +37,8 @@ globalThis.Gente = (tela, d, gatos, calmo, soltou, extra) => {
         for (const o of partes[nome] || []) {
           if (o.fora || o.x - o.w - 30 > x1 || o.x + o.w + 30 < x0 || o.y - o.py > y1 || o.y + 20 < y0) continue; n++;
           const u = t * o.rit + o.f; let giro = 0, dx = 0, dy = 0, alto = 1, vira = 1;
-          if (calmo) { /* parado */ }
+          if (o.parado) vira = o.vira; // quem aponta o caminho fica parado
+          else if (calmo) { /* parado */ }
           else if (o.tipo === 'm') { const c = t * 4.76 / 2 + o.f; giro = sin(c) * .065; dx = sin(c) * 2.5; alto = 1 + sin(c * 2) * .022; } // músico balança no compasso da valsa
           else if (o.tipo === 'c') { const b = (ms - o.voz) / 1000; alto = 1 + sin(u * 3) * .03; giro = sin(u * 1.3) * .03; if (b >= 0 && b < .6) { dy = -Math.abs(sin(b * 10.5)) * 8; giro = -sin(b * 21) * .05; } }
           else if (o.tipo === 'g') { const b = (ms - o.voz) / 700; alto = 1 + sin(u * 1.7) * .025; giro = sin(u * .8) * .05; if (b >= 0 && b < 1) alto += sin(b * Math.PI) * .2; } // estica o pescoço ao miar

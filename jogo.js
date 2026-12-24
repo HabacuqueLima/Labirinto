@@ -32,7 +32,7 @@
     M = Sorteio(CIDADE, semente); J = Regras(M); ACHADOS = M.achados; p = J.inicio; INI = p.r * COLS + Math.floor(p.x / 500); obras.clear(); achou.clear(); passou.clear(); onde = -1;
     // Becos de verdade: uma só saída, contando as portas trancadas como saídas.
     SAIDAS = new Map(M.alturaPiso.map((y, i) => [i, y == null ? 0 : J.vizinhos(i).length])); for (const [c, r] of M.portas) for (const k of [0, 1]) SAIDAS.set(r * COLS + c + k, SAIDAS.get(r * COLS + c + k) + 1);
-    ESCADA = new Map(M.escadas.map(e => [e[1] * COLS + e[0], e])); pecas.monta(M, obras); cenas.abre(M.cenas); const vaos = M.cenas.map(c => ({ ...c, vao: VAO[c.tipo] })); const { luz: acesas, gatos } = lojas.monta(M, escuro); gente.abre(vaos, gatos); baloes.soltos.clear(); baloes.abre(vaos);
+    ESCADA = new Map(M.escadas.map(e => [e[1] * COLS + e[0], e])); pecas.monta(M, obras); cenas.abre(M.cenas); const vaos = M.cenas.map(c => ({ ...c, vao: VAO[c.tipo] })); const { luz: acesas, gatos } = lojas.monta(M, escuro); gente.abre(vaos, gatos, (x, y) => { const c = Math.floor(x / 500); let r = 0; while (M.alturaPiso[r * COLS + c] == null || M.alturaPiso[r * COLS + c] < y) r++; return J.guia(r, x); }, semente); baloes.soltos.clear(); baloes.abre(vaos);
     luzes.abre(M.escadas.map(([c, r, , x]) => [x, M.alturaPiso[(r - 1) * COLS + c]]), acesas); [cx, cy] = J.xy(p); cy -= 200;
   }
   const lim = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -72,9 +72,13 @@
     ACHADOS.forEach((a, i) => { if (achou.has(i)) return; const f = figuras[i] = new Image(); f.className = 'achado'; f.alt = ''; f.draggable = false; f.src = FIGURAS['achado-' + a.tipo + (a.cor ?? '')]; f.style.transformOrigin = '70px 100px'; f.style.transform = `translate(${a.x}px,${a.y}px)`; const claro = 1 - .5 * escuro(a.x, a.y); if (claro < .99) f.style.filter = `brightness(${claro.toFixed(2)})`; eu.before(f); });
     conta();
   }
+  function coracao(x, y) { // salta entre a menina e o gato resgatado, bate duas vezes e some
+    const e = document.createElement('div'), em = (k, sobe, o, t) => ({ transform: `translate(${x}px,${y - sobe}px) scale(${k})`, opacity: o, offset: t }); e.className = 'coracao'; e.innerHTML = '<svg viewBox="-20 -20 40 38" aria-hidden="true"><path d="M0 15C-24 -1 -17 -17 -8 -17C-3 -17 0 -13 0 -10C0 -13 3 -17 8 -17C17 -17 24 -1 0 15Z" fill="#ff4d6d" stroke="#fff" stroke-width="6" stroke-linejoin="round"/><path d="M0 15C-24 -1 -17 -17 -8 -17C-3 -17 0 -13 0 -10C0 -13 3 -17 8 -17C17 -17 24 -1 0 15Z" fill="#ff4d6d" stroke="#2b1b15" stroke-width="2.6" stroke-linejoin="round"/><path d="M-11 -7Q-11 -12 -7 -12.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>'; mapa.append(e); if (!e.animate) { e.style.transform = em(1, 0).transform; setTimeout(() => e.remove(), 1500); return; }
+    e.animate(calmo ? [em(1, 0, 0, 0), em(1, 0, 1, .15), em(1, 0, 1, .8), em(1, 0, 0, 1)] : [em(.1, -24, 0, 0), em(1.25, 0, 1, .16), em(.95, 0, 1, .28), em(1.2, 4, 1, .4), em(.95, 8, 1, .52), em(1.05, 22, 1, .75), em(.8, 60, 0, 1)], { duration: 1900, easing: 'ease-out', fill: 'both' }).onfinish = () => e.remove();
+  }
   function recolhe(i) {
     const a = ACHADOS[i], f = figuras[i], gato = gatoDe(a); achou.add(i); figuras[i] = null; if (gato >= 0) amigos.entra(gato, p, a.x, a.y + PE); conta(); som.toca(gato >= 0 ? 'amigo' : 'tesouro');
-    if (gato >= 0) { f?.remove(); $('cg').animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 400); }
+    if (gato >= 0) { f?.remove(); coracao(p.x + (amigos.lado(p) || -lado) * 36, a.y - 68); $('cg').animate?.([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 400); }
     else if (calmo || !f?.animate) f?.remove(); else { const b = f.style.transform; f.style.zIndex = 3; f.style.filter = ''; f.animate([{ transform: b }, { transform: `translate(${a.x}px,${a.y - 40}px) scale(1.9)`, opacity: 1, offset: .45 }, { transform: `translate(${a.x}px,${a.y - 230}px) scale(.5)`, opacity: 0 }], { duration: 850, easing: 'ease-out' }).onfinish = () => f.remove(); f.style.opacity = 0; $(a.tipo === 'luneta' ? 'luneta' : 'bolsa').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.25)' }, { transform: 'scale(1)' }], 400); }
     if (a.tipo === 'chave') avisa('Chave ' + CORES[a.cor], `Ela abre a porta ${CORES[a.cor]}.`, 3200);
     else if (a.tipo === 'picareta') avisa('Picareta', 'Derruba um muro de tijolos, à sua escolha.', 3200);

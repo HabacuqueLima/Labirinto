@@ -9,6 +9,7 @@ globalThis.Amigos = (antesDe, regras) => { // regras(): as do labirinto desta pa
   function atras(d) { for (let i = trilho.length - 1; i > 0; i--) { const [x, y] = trilho[i], [a, b] = trilho[i - 1], q = Math.hypot(x - a, y - b); if (q >= d) return [x + (a - x) * d / q, y + (b - y) * d / q]; d -= q; } return trilho[0]; }
   return {
     get total() { return fila.length; },
+    lado(p) { return trilho.length ? Math.sign(atras(RABO)[0] - regras().xy(p)[0]) : 0; }, // de que lado da menina os gatos ficam
     zera() { for (const g of fila) g.e.remove(); fila.length = 0; trilho = []; },
     entra(i, p, x, y) { if (!trilho.length) estica(p); const e = document.createElement('div'); e.className = 'amigo'; antesDe.before(e); const g = { i, e, x, y, l: 1, p: -1, t: 0 }; fila.push(g); if (x == null) [g.x, g.y] = atras(RABO + VAO * (fila.length - 1)); pose(g, 0); poe(g); },
     anda(p, dt) { // devolve se algum gato ainda está andando

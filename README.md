@@ -6,6 +6,7 @@ Jogo de labirinto para o navegador, em tela vertical, em uma cidade histórica c
 - **No computador:** use as setas do teclado.
 - O caminho muda a cada jogo: lojas, escadas, bloqueios, portas, chaves, gatos e surpresas são sorteados de novo.
 - Chaves coloridas abrem as portas da mesma cor. Picaretas derrubam muros de tijolo.
+- Em cada partida, 15 pessoas paradas na rua apontam o caminho certo até a torre. Para mudar a quantidade, troque o número de `APONTAM`, no começo de `gente.js`.
 - Há quatro gatos amigos e várias surpresas nos becos sem saída. Quem acha os quatro gatos pode abrir o mapa da cidade inteira.
 
 ## Como funciona

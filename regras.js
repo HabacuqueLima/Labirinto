@@ -70,5 +70,12 @@ globalThis.Regras = d => {
   const obstaculo = (p, s) => { if (p.e) return null; const c = col(p.x), o = fechados.get(id(s > 0 ? c : c - 1, p.r)); return o && !lados.has(o.id) && Math.abs(o.x - p.x) <= FOLGA + 1 ? o : null; };
   const obstaculoEm = (x, y) => { for (const o of fechados.values()) if (!lados.has(o.id) && Math.abs(o.x - x) < 66) { const b = Math.max(d.alturaPiso[o.id], d.alturaPiso[o.id + 1]); if (y < b + 20 && y > b - (o.muro ? 135 : 200)) return o; } return null; };
   const abrir = k => { if (fechados.has(k)) lados.add(k); }, fechar = () => { lados.clear(); for (const k of originais) lados.add(k); };
-  return { obstaculo, obstaculoEm, abrir, fechar, fechados, FOLGA, xy, anda, mover, rota, seguir, pontos, tocado, celula, vizinhos, inicio: { r: d.inicio[1], x: d.inicio[0] * CW + CW / 2 }, porta: { r: d.chegada[1], x: d.chegada[0] * CW + CW / 2 }, chegou: p => !p.e && p.r === d.chegada[1] && col(p.x) === d.chegada[0], LARG };
+  // Para onde seguir até a chegada: { r, x } é o fim do próximo trecho e braco diz se ele é na rua (l) ou por escada, para cima (c) ou para baixo (b). As portas contam como abertas, e os muros, como fechados.
+  let proximo = null;
+  function guia(r, x) {
+    if (!proximo) { const passa = new Set([...originais, ...d.portas.map(([c, r]) => id(c, r))]), fim = id(...d.chegada), f = [fim]; proximo = new Map([[fim, fim]]); for (const i of f) for (const [j, ha] of [[i + 1, passa.has(i)], [i - 1, passa.has(i - 1) && i % COLS > 0], [i - COLS, sobe.has(i)], [i + COLS, sobe.has(i + COLS)]]) if (ha && !proximo.has(j)) { proximo.set(j, i); f.push(j); } }
+    const i = id(col(x), r), n = proximo.get(i), e = n < i - 1 ? sobe.get(i) : n > i + 1 ? sobe.get(n) : null, alvo = e ? n < i ? e.xb : e.xt : n === i ? d.chegada[0] * CW + CW / 2 : n > i ? 1e9 : -1e9;
+    return { braco: !e ? 'l' : n < i ? 'c' : 'b', lado: Math.abs(alvo - x) > 12 ? Math.sign(alvo - x) : e && Math.sign(n < i ? e.xt - e.xb : e.xb - e.xt) || 1, para: n };
+  }
+  return { guia, obstaculo, obstaculoEm, abrir, fechar, fechados, FOLGA, xy, anda, mover, rota, seguir, pontos, tocado, celula, vizinhos, inicio: { r: d.inicio[1], x: d.inicio[0] * CW + CW / 2 }, porta: { r: d.chegada[1], x: d.chegada[0] * CW + CW / 2 }, chegou: p => !p.e && p.r === d.chegada[1] && col(p.x) === d.chegada[0], LARG };
 };
