@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8'?>
+<gameList>
+  <game>
+    <path>./Labirinto.sh</path>
+    <name>Labirinto</name>
+    <image>./labirinto/screenshot.png</image>
+    <desc>Leve a menina de casaco amarelo pelas ruas, escadas e passarelas de uma cidade histórica até a torre do relógio. O labirinto muda a cada jogo.</desc>
+    <genre>Puzzle</genre>
+  </game>
+</gameList>

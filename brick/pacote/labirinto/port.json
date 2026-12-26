@@ -1,0 +1,28 @@
+{
+    "version": 2,
+    "name": "labirinto.zip",
+    "items": [
+        "Labirinto.sh",
+        "labirinto/"
+    ],
+    "items_opt": null,
+    "attr": {
+        "title": "Labirinto",
+        "porter": [
+            "Trampolim"
+        ],
+        "desc": "Leve a menina de casaco amarelo pelas ruas, escadas e passarelas de uma cidade histórica até a torre do relógio. O labirinto muda a cada jogo.",
+        "inst": "Pronto para jogar.",
+        "genres": [
+            "adventure",
+            "puzzle"
+        ],
+        "image": {},
+        "rtr": true,
+        "runtime": null,
+        "reqs": [],
+        "arch": [
+            "aarch64"
+        ]
+    }
+}
